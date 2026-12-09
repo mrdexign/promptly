@@ -218,6 +218,22 @@ const providers = [
 			},
 		},
 	},
+	{
+		id: 'ChatX',
+		name: 'ChatX',
+		url: 'https://chatx.ai/chatgpt',
+		domain: 'chatx.ai',
+		icon: '🌐',
+		webview: {
+			input: ['textarea#chat-input', 'textarea#composer-prompt', 'textarea[data-chat-input]'],
+			submit: ['button[aria-label="Send"]', 'button[data-send]'],
+			method: 'react-props',
+			capture: {
+				busy: ['button[aria-label="Stop"]'],
+				answer: { from: ['[data-role="assistant"] [data-body]'], climb: 0 },
+			},
+		},
+	},
 ];
 
 const URLS = {};
