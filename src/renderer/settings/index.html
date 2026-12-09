@@ -190,7 +190,7 @@
 								<i data-lucide="clipboard-check" class="setting-icon"></i>
 								<div class="setting-info">
 									<label for="webChatAutoPaste">Auto-Paste Responses</label>
-									<span>Send prompts in the background and paste the answer back automatically. Only Copilot, Duck.ai and DeepSeek are supported.</span>
+									<span>Send prompts in the background and paste the answer back automatically. Only web chats that can report their answer back are supported.</span>
 								</div>
 							</div>
 							<div class="setting-control">
@@ -198,6 +198,19 @@
 									<input type="checkbox" id="webChatAutoPaste" />
 									<span class="slider"></span>
 								</label>
+							</div>
+						</div>
+
+						<div class="setting-item">
+							<div class="setting-item-left">
+								<i data-lucide="trash-2" class="setting-icon"></i>
+								<div class="setting-info">
+									<label>Clear Site Data</label>
+									<span>Delete cookies, storage and cache for the selected web chat, then reload it.</span>
+								</div>
+							</div>
+							<div class="setting-control">
+								<button id="clearWebChatDataBtn" class="btn btn-danger no-drag">Clear Data</button>
 							</div>
 						</div>
 					</div>

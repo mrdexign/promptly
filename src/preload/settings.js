@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
 	getWebChatProviders: () => ipcRenderer.invoke('get-webchat-providers'),
+	clearWebChatData: (id) => ipcRenderer.invoke('clear-webchat-data', id),
 	getSettings: () => ipcRenderer.invoke('get-settings'),
 	saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
 	closeSettings: () => ipcRenderer.send('close-settings'),

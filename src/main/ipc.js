@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
-const { app, ipcMain, nativeTheme, shell, BrowserWindow } = require('electron');
+const { app, ipcMain, nativeTheme, shell, BrowserWindow, session } = require('electron');
 const { getDefaultPrompts, saveSettingsToFile } = require('./settings-store');
-const { isWebChat } = require('./providers-config');
+const { isWebChat, getProvider } = require('./providers-config');
 const { loadHistory, saveHistory } = require('./history');
 const { isNewerVersion, startUpdate } = require('./updater');
 
@@ -87,6 +87,20 @@ const registerIpcHandlers = (state, deps) => {
 	ipcMain.handle('get-webchat-providers', () => {
 		return require('./providers-config').providers;
 	});
+
+	const clearWebChatData = async id => {
+		const provider = isWebChat(id) ? getProvider(id) : null;
+		if (!provider) return false;
+		const urls = [provider.url, ...(provider.domains || []).map(d => `https://${d}`)];
+		await session.defaultSession.clearData({ origins: [...new Set(urls.map(u => new URL(u).origin))] });
+		if (state.win && !state.win.isDestroyed() && state.currentAssistant === id) {
+			state.win.webContents.reload();
+		}
+		return true;
+	};
+
+	ipcMain.handle('clear-webchat-data', (_, id) => clearWebChatData(id));
+	ipcMain.on('clear-webchat-site', () => clearWebChatData(state.currentAssistant));
 
 	ipcMain.handle('get-history', () => loadHistory(state));
 

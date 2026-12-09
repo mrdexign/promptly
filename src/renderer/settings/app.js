@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 	const webChatStatus = document.getElementById('webChatStatus');
 	const webChatAutoPasteCheckbox = document.getElementById('webChatAutoPaste');
 	const webChatAutoPasteBox = document.getElementById('webChatAutoPasteBox');
+	const clearWebChatDataBtn = document.getElementById('clearWebChatDataBtn');
 	const apiProvidersList = document.getElementById('apiProvidersList');
 	const addApiProviderBtn = document.getElementById('addApiProviderBtn');
 
@@ -860,6 +861,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 				renderApiProvidersList();
 				updateProviderSelector();
 				autoSave();
+			});
+		}
+
+		if (clearWebChatDataBtn) {
+			clearWebChatDataBtn.addEventListener('click', async () => {
+				const selected = webchatProviders.find(p => p.id === (webChatSelect ? webChatSelect.value : activeAssistantId));
+				if (!selected) return;
+				const confirmed = await showConfirm(
+					'Clear Site Data',
+					`Delete all cookies, storage and cache for ${selected.name}? You will be signed out and its local chats will be removed.`,
+					{ isDestructive: true, confirmText: 'Clear Data' }
+				);
+				if (!confirmed) return;
+				clearWebChatDataBtn.disabled = true;
+				try {
+					await window.api.clearWebChatData(selected.id);
+					clearWebChatDataBtn.textContent = 'Cleared';
+					setTimeout(() => { clearWebChatDataBtn.textContent = 'Clear Data'; }, 1500);
+				} finally {
+					clearWebChatDataBtn.disabled = false;
+				}
 			});
 		}
 

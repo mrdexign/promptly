@@ -28,15 +28,36 @@ const hostSettings = host => {
 	return null;
 };
 
+// floating wipe button: clears this site's cookies/storage and reloads it
+const addClearDataButton = () => {
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.title = 'Clear site data';
+	btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+	btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:none;background:rgba(20,20,20,.6);color:#fff;cursor:pointer;opacity:.4;transition:opacity .15s';
+	btn.onmouseenter = () => { btn.style.opacity = '1'; };
+	btn.onmouseleave = () => { btn.style.opacity = '.4'; };
+	btn.onclick = e => {
+		e.preventDefault();
+		e.stopPropagation();
+		if (confirm('Clear all cookies and storage for this site? You will be signed out.')) {
+			ipcRenderer.send('clear-webchat-site');
+		}
+	};
+	document.body.appendChild(btn);
+};
+
 // hides per-provider page chrome (ads, upsells) via the provider's webview.hide selectors
 document.addEventListener('DOMContentLoaded', async () => {
 	await ensureConfig();
-	const hide = hostSettings(location.hostname)?.hide;
-	if (hide && hide.length) {
+	const settings = hostSettings(location.hostname);
+	if (!settings) return;
+	if (settings.hide && settings.hide.length) {
 		const style = document.createElement('style');
-		style.textContent = `${hide.join(',')}{display:none!important}`;
+		style.textContent = `${settings.hide.join(',')}{display:none!important}`;
 		document.head.appendChild(style);
 	}
+	addClearDataButton();
 });
 
 const getElement = selectors => {
