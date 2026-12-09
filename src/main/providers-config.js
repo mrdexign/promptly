@@ -201,6 +201,23 @@ const providers = [
 			method: 'react-props',
 		},
 	},
+	{
+		id: 'UsingOpen',
+		name: 'UsingOpen',
+		url: 'https://usingopen.com',
+		domain: 'usingopen.com',
+		icon: '🌐',
+		webview: {
+			input: ['textarea#input', 'textarea[name="message"]', 'textarea'],
+			submit: ['#send', '#composer button[type="submit"]'],
+			method: 'react-props',
+			hide: ['.topbar .grace-link', '.topbar a[href="/studio"]'],
+			capture: {
+				busy: ['#stop'],
+				answer: { from: ['#messages article.msg--assistant .msg__content'], climb: 0 },
+			},
+		},
+	},
 ];
 
 const URLS = {};

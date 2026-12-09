@@ -21,6 +21,24 @@ const ensureConfig = async () => {
 	}
 };
 
+const hostSettings = host => {
+	for (const key of Object.keys(CONFIG)) {
+		if (host.includes(key)) return CONFIG[key];
+	}
+	return null;
+};
+
+// hides per-provider page chrome (ads, upsells) via the provider's webview.hide selectors
+document.addEventListener('DOMContentLoaded', async () => {
+	await ensureConfig();
+	const hide = hostSettings(location.hostname)?.hide;
+	if (hide && hide.length) {
+		const style = document.createElement('style');
+		style.textContent = `${hide.join(',')}{display:none!important}`;
+		document.head.appendChild(style);
+	}
+});
+
 const getElement = selectors => {
 	for (const s of selectors) {
 		const el = document.querySelector(s);
@@ -141,6 +159,8 @@ const readCapture = capture => {
 		if (node.nodeType === Node.TEXT_NODE) {
 			const text = node.textContent.replace(/\s+/g, ' ');
 			if (text.trim()) parts.push(text);
+			// word-per-span markup (Duck.ai) splits sentences, leaving whitespace-only nodes between words
+			else if (text) parts.push(' ');
 			return;
 		}
 		if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -195,13 +215,7 @@ const waitForCapture = (capture, baselineText, baselineCount, sentText) => new P
 ipcRenderer.on('ask-ai', async (_, { text, submit, capture: wantsCapture, requestId }) => {
 	await ensureConfig();
 	const host = window.location.hostname;
-	let settings = null;
-	for (const key of Object.keys(CONFIG)) {
-		if (host.includes(key)) {
-			settings = CONFIG[key];
-			break;
-		}
-	}
+	const settings = hostSettings(host);
 	const fail = () => wantsCapture && ipcRenderer.send('web-chat-result', { requestId, text: null });
 	if (!settings) {
 		fail();
