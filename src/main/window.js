@@ -34,16 +34,45 @@ const createWindow = state => {
 	registerContextMenu(state.win);
 
 
-	if (isWebChat(state.currentAssistant)) {
-		state.win.loadURL(state.URLS[state.currentAssistant] || state.URLS.Copilot);
-	} else {
-		// API mode: Load blank page (API requests are handled in clipboard.js)
-		state.win.loadURL('about:blank');
-	}
+	clearTimeout(state.pageReloadTimer);
+	state.webChatLoaded = false;
+	state.lastShowReload = 0;
+	state.pageReloadTimer = null;
+	state.pageReloadRetries = 0;
 
-	state.win.webContents.on('did-finish-load', () => {
+	const win = state.win;
+	win.webContents.on('did-start-navigation', (_, _url, isInPlace, isMainFrame) => {
+		if (!isMainFrame || isInPlace) return;
+		clearTimeout(state.pageReloadTimer);
+		state.pageReloadTimer = null;
+		state.webChatLoaded = false;
+	});
+	win.webContents.on('did-finish-load', () => {
+		state.webChatLoaded = true;
+		state.pageReloadRetries = 0;
 		if (state.currentAssistant === 'Copilot') ensureCopilotLoaded(state);
 	});
+	// failed or crashed loads leave a black page until a manual refresh
+	win.webContents.on('did-fail-load', (_, errorCode, _desc, _url, isMainFrame) => {
+		if (!isMainFrame || errorCode === -3) return; // -3 = ERR_ABORTED from reloads/navigation
+		state.webChatLoaded = false;
+		if (state.pageReloadRetries >= 3) return;
+		state.pageReloadRetries++;
+		scheduleReload(state, win, 1500);
+	});
+	win.webContents.on('render-process-gone', () => {
+		state.webChatLoaded = false;
+		if (state.pageReloadRetries >= 3) return;
+		state.pageReloadRetries++;
+		scheduleReload(state, win, 500);
+	});
+
+	if (isWebChat(state.currentAssistant)) {
+		win.loadURL(state.URLS[state.currentAssistant] || state.URLS.Copilot);
+	} else {
+		// API mode: Load blank page (API requests are handled in clipboard.js)
+		win.loadURL('about:blank');
+	}
 
 	state.win.on('close', e => {
 		if (!app.isQuitting) {
@@ -146,6 +175,32 @@ const ensureCopilotLoaded = (state, retries = 0) => {
 		.catch(() => {});
 };
 
+const needReload = state => {
+	const win = state.win;
+	if (!win || win.isDestroyed() || !isWebChat(state.currentAssistant)) return false;
+	return !state.webChatLoaded || win.webContents.isLoading();
+};
+
+const reloadIfNotLoaded = state => {
+	if (!needReload(state)) return;
+	const now = Date.now();
+	if (now - state.lastShowReload < 3000) return;
+	state.lastShowReload = now;
+	clearTimeout(state.pageReloadTimer);
+	state.pageReloadTimer = null;
+	state.pageReloadRetries = 0;
+	console.log('Web chat page not fully loaded, reloading...');
+	state.win.webContents.reload();
+};
+
+const scheduleReload = (state, win, delay) => {
+	if (state.win !== win || win.isDestroyed() || app.isQuitting || !isWebChat(state.currentAssistant)) return;
+	clearTimeout(state.pageReloadTimer);
+	state.pageReloadTimer = setTimeout(() => {
+		if (state.win === win && !win.isDestroyed() && !app.isQuitting) win.webContents.reload();
+	}, delay);
+};
+
 const toggleWindow = (state, show) => {
 	if (!state.win || state.isAnimating) return;
 
@@ -156,6 +211,7 @@ const toggleWindow = (state, show) => {
 
 	state.isAnimating = true;
 	if (shouldShow) {
+		reloadIfNotLoaded(state);
 		state.win.setBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds);
 		state.win.setOpacity(0);
 		state.win.show();
